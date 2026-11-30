@@ -1,0 +1,13 @@
+model /home/ecegridfs/a/695r52/ece695r/project/software/mnist-mlp/src/mnist-mlp.kan: 50890 trainable floats, 10 outputs; data: 100 images x 784 pixels
+bits   input        correct agree w/ float     min margin max |score diff|
+float  float        100/100        100/100        0.06535         0.000000
+int16  float        100/100        100/100        0.06539         0.000071
+int12  float        100/100        100/100        0.06565         0.002437
+int8   float        100/100        100/100        0.06075         0.017082
+int6   float        100/100        100/100        0.08234         0.129067
+int4   float        100/100        100/100        0.07880         0.456624
+int16  quantized    100/100        100/100        0.06539         0.000087
+int12  quantized    100/100        100/100        0.06576         0.002163
+int8   quantized    100/100        100/100        0.06043         0.018377
+int6   quantized    100/100        100/100        0.09032         0.125588
+int4   quantized    100/100        100/100        0.12835         0.467870

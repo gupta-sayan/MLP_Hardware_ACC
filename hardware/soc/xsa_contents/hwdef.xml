@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<Project Version="1" Minor="7" DIGEST="">
+	<TOOL_VERSION Version="2023.2"/>
+	<MODE Name="Pre-Synthesis"/>
+	<SYSTEMINFO BOARD="" PART="xc7s50csga324-1" ARCH="spartan7" PACKAGE="csga324" DEVICE="7s50" SPEED="-1"/>
+	<PART Name="xc7s50csga324-1">
+		<SSIT IS_SSIT="0"/>
+		<NUM_OF_SLRS Value="1"/>
+	</PART>
+	<HIERARCHY Name="system_wrapper"/>
+	<File Type="HW_HANDOFF" Name="system.hwh" src_db="system.hwdef" DESIGN_HIERARCHY="system_i" BD_TYPE="DEFAULT_BD">
+	</File>
+	<File Type="BDA" Name="system.bda" src_db="system.hwdef">
+	</File>
+	<File Type="HW_HANDOFF" Name="system_axi_smc_1.hwh" src_db="system_axi_smc_1.hwdef" DESIGN_HIERARCHY="system_axi_smc_1" BD_TYPE="SCOPED_BD">
+	</File>
+	<File Type="MMI" Name="system_wrapper.mmi" src_db="temp.hdf">
+	</File>
+	<USEDRESOURCES/>
+</Project>
+
