@@ -27,7 +27,7 @@ hardware/
   reference/           axi_reg_array.v, the course AXI4-Lite template the wrapper is based on
   vivado/
     baseline/          original course system (.xsa and block design), used for the -O2 baseline
-    final/             final system: block design Tcl, .xsa with bitstream, .bit
+    final/             final system: block design Tcl, .xsa with bitstream, .bit, board constraints (Urbana.xdc)
 verification/
   model/               bit-exact C model of the int16 arithmetic and the vector generators
   golden/              test vectors from the trained model (weights, inputs, expected outputs)
@@ -40,7 +40,7 @@ logs/
   baseline/            -O0 and -O2 board runs, CNN -O2 profile, number-format study, starter files
   accelerator/         accelerator measurement runs (V0/V1 partial logs, V2 cost breakdown, 32-lane sweep)
   stages/              board runs of Stages 2 to 6
-  vivado/              utilisation, timing and power reports (V2, V2 + UART 16550, final)
+  vivado/              utilisation, timing and power reports (V2, V2 + UART 16550, final; *_final.txt = the build in hardware/vivado/final)
 ```
 
 ## Stages
@@ -76,8 +76,16 @@ its gain does not depend on the accelerator.
 
 Tools: Vivado and Vitis 2023.2.
 
-1. **Hardware:** in Vivado, source `hardware/vivado/final/system_bd_final.tcl` to recreate the block
-   design (add `hardware/rtl/*.v` first), or use `system_final.xsa` / `system_final.bit` directly.
+1. **Hardware:** use `hardware/vivado/final/system_final.xsa` (it contains the bitstream) or
+   `system_final.bit` directly. To rebuild instead: create a project for the XC7S50, add
+   `hardware/rtl/*.v` and `Urbana.xdc`, add the course IP repository (RealDigital `hdmi_tx`) to the
+   IP paths, source `system_bd_final.tcl`, create the HDL wrapper and generate the bitstream.
+   The accelerator is a module reference, so its RTL must be added before the Tcl script is sourced.
+
+   The final build uses 20,016 LUT, 23,244 FF, 60 BRAM tiles and 15 DSP, with WNS +0.204 ns
+   (`logs/vivado/util_final.txt`, `timing_final.txt`). This bitstream was rebuilt after comments were
+   removed from the RTL. It differs from the bitstream measured on the board only in the 6-byte
+   build timestamp of the file header; the configuration data is identical.
 2. **Platform:** in Vitis, create a platform from `system_final.xsa` (standalone, MicroBlaze).
    For Stage 0 use `hardware/vivado/baseline/system_wrapper.xsa`.
 3. **Application:** create an empty application on that platform. Copy into its `src/`:

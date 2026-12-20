@@ -1,36 +1,7 @@
 `timescale 1 ns / 1 ps
 //
 // mlp_accel_axi.v -- AXI4-Lite wrapper for mlp_dense_core.
-//
-// The AXI4-Lite handshake below is the course template (axi_reg_array.v)
-// unchanged; only the address width, the register decode and the read
-// multiplexer are replaced. Values the hardware produces (STATUS, CYCLES,
-// R_DATA, ID) are fed into the read multiplexer directly and are never
-// stored in a CPU-written register, so a CPU write cannot overwrite them.
-//
-// Register map (byte offsets, 32-bit registers)
-//   0x00 CTRL     W   bit0: start a run (self-clearing)
-//   0x04 STATUS   R   bit0: busy, bit1: done (sticky, cleared by start)
-//   0x08 CFG      RW  bit0 relu_en, bit1 bias_en, bit2 src_h, bit3 dst_h
-//   0x0C N_IN     RW  inputs per neuron (1..1024)
-//   0x10 N_OUT    RW  neurons in this run (1..64)
-//   0x14 W_BASE   RW  first weight word of this layer in each bank
-//   0x18 B_BASE   RW  first bias of this layer
-//   0x1C SHIFT    RW  right shift applied after accumulation (0..47)
-//   0x20 W_PTR    RW  [31:24] bank (lane), [15:0] word address
-//   0x24 W_DATA   W   write one int16 weight at W_PTR, then W_PTR += 1
-//   0x28 W_DATA2  W   write two int16 weights (low half first), W_PTR += 2
-//   0x2C X_PTR    RW  input buffer address
-//   0x30 X_DATA   W   write one int16 input, X_PTR += 1
-//   0x34 X_DATA2  W   write two int16 inputs (low half first), X_PTR += 2
-//   0x38 B_PTR    RW  bias address
-//   0x3C B_DATA   W   write one int32 bias, B_PTR += 1
-//   0x40 R_PTR    RW  result address
-//   0x44 R_DATA   R   read one int32 result, R_PTR += 1 after each read
-//   0x48 CYCLES   R   clock cycles of the last run
-//   0x4C ID       R   0x4D4C5031 ("MLP1")
-//   0x50 SCRATCH  RW  free register for bus tests
-//   0x54 PARAMS   R   [7:0] lanes P, [15:8] log2 bank depth
+// using HW3 templet (axi_reg_array.v) to make AXI4-Lite handshake
 //
 module mlp_accel_axi #
 (
@@ -63,9 +34,8 @@ module mlp_accel_axi #
     input  wire                                S_AXI_RREADY
 );
 
-    // ------------------------------------------------------------------
-    // AXI4-Lite handshake (from the course template, unchanged)
-    // ------------------------------------------------------------------
+
+    // AXI4-Lite handshake same as axi_reg_array.v
     reg [C_S_AXI_ADDR_WIDTH-1 : 0] axi_awaddr;
     reg                            axi_awready;
     reg                            axi_wready;
@@ -180,9 +150,8 @@ module mlp_accel_axi #
             axi_rdata <= reg_data_out;
     end
 
-    // ------------------------------------------------------------------
-    // user logic: registers
-    // ------------------------------------------------------------------
+    // logic
+    
     localparam [4:0] A_CTRL = 5'h00, A_STATUS = 5'h01, A_CFG = 5'h02, A_N_IN = 5'h03,
                      A_N_OUT = 5'h04, A_W_BASE = 5'h05, A_B_BASE = 5'h06, A_SHIFT = 5'h07,
                      A_W_PTR = 5'h08, A_W_DATA = 5'h09, A_W_DATA2 = 5'h0A,
@@ -207,7 +176,7 @@ module mlp_accel_axi #
     reg  [31:0]         scratch;
     reg                 start, done_flag;
 
-    // memory write strobes (registered; a DATA2 write takes two cycles)
+    // memory write strobes
     reg                 w_we, x_we, b_we;
     reg  [WADDR_W-1:0]  w_wa;
     reg  [9:0]          x_wa;
@@ -273,7 +242,7 @@ module mlp_accel_axi #
         end
     end
 
-    // read multiplexer: hardware-owned values come straight from the core
+    // read multiplexer
     always @(*) begin
         case (rsel)
         A_STATUS:  reg_data_out = {30'd0, done_flag, busy};

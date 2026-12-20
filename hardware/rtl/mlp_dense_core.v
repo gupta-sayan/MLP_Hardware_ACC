@@ -1,24 +1,8 @@
 `timescale 1 ns / 1 ps
 //
-// mlp_dense_core.v -- dense-layer engine for the MNIST MLP accelerator.
-//
-// One run computes n_out outputs of   y[j] = sat(round_shift(relu?(sum_i w[j][i]*x[i] + b?[j]), shift))
-// bit-exactly as dense_run() in accel/model/mlp_qmodel.h.
-//
-// Organisation
-//   * P MAC lanes. Lane l computes neurons j = g*P + l for groups g = 0,1,...
-//   * Weights live in P banks (one per lane). Neuron j's row is in bank (j % P)
-//     at word address  w_base + (j / P) * n_in + i.
-//   * Two input buffers: X (image, written over AXI) and H (hidden activations,
-//     written by the core itself). src_h selects which one a run reads.
-//   * Results go to the H buffer (dst_h = 1, saturated to 16 bits) or to the
-//     result RAM (dst_h = 0, saturated to 32 bits) that the CPU reads.
-//
-// Pipeline per group (one input per cycle once full):
-//   issue address -> RAM read (registered) -> multiply (registered) -> accumulate
+// One run computes n_out outputs of
+// issue address -> RAM read (registered) -> multiply (registered) -> accumulate
 // then 3 cycles per lane to add bias, apply ReLU, round, shift and saturate.
-//
-// Cycles per run = ceil(n_out/P) * (n_in + 4 + 4*P)   (784x64, P=8: 6560 cycles).
 //
 module mlp_dense_core #(
     parameter integer P         = 8,     // MAC lanes
@@ -30,7 +14,7 @@ module mlp_dense_core #(
     input  wire                 clk,
     input  wire                 rstn,
 
-    // run configuration (held stable while busy)
+
     input  wire                 start,       // one-cycle pulse
     input  wire [10:0]          cfg_n_in,
     input  wire [7:0]           cfg_n_out,
@@ -42,10 +26,10 @@ module mlp_dense_core #(
     input  wire                 cfg_src_h,
     input  wire                 cfg_dst_h,
     output reg                  busy,
-    output reg                  done,        // one-cycle pulse at the end of a run
-    output reg  [31:0]          cycles,      // length of the last run
+    output reg                  done,        
+    output reg  [31:0]          cycles,      
 
-    // CPU write ports (from the AXI wrapper)
+    // CPU write ports using AXI wrapper
     input  wire                 w_we,
     input  wire [7:0]           w_lane,
     input  wire [WADDR_W-1:0]   w_addr,
@@ -57,14 +41,12 @@ module mlp_dense_core #(
     input  wire [BADDR_W-1:0]   b_addr,
     input  wire [31:0]          b_data,
 
-    // CPU read port for results (registered, one cycle latency)
+    // CPU read port for results
     input  wire [HADDR_W-1:0]   r_addr,
     output reg  [31:0]          r_data
 );
 
-    // ------------------------------------------------------------------
     // memories
-    // ------------------------------------------------------------------
     reg [15:0] xbuf [0:(1<<XADDR_W)-1];
     reg [15:0] hbuf [0:(1<<HADDR_W)-1];
     reg [31:0] bmem [0:(1<<BADDR_W)-1];
@@ -112,9 +94,9 @@ module mlp_dense_core #(
         end
     endgenerate
 
-    // ------------------------------------------------------------------
-    // datapath: multiply and accumulate, one lane each
-    // ------------------------------------------------------------------
+
+    // datapath: multiply and accumulate
+
     reg                 s1_v, s2_v;    // valid at RAM outputs / at products
     reg                 acc_clr;
     wire signed [15:0]  xin = cfg_src_h ? h_q : x_q;
@@ -132,9 +114,8 @@ module mlp_dense_core #(
         end
     end
 
-    // ------------------------------------------------------------------
+
     // control
-    // ------------------------------------------------------------------
     localparam S_IDLE = 3'd0, S_GRP = 3'd1, S_STREAM = 3'd2, S_DRAIN = 3'd3,
                S_FA = 3'd4, S_FB = 3'd5, S_FC = 3'd6, S_FD = 3'd7;
 
