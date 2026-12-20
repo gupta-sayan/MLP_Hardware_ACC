@@ -1,12 +1,12 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <assert.h>
-#include <string.h>  /* ECE695R: strlen(), used on the row names */
+#include <string.h>
 #include <stdio.h>
 #include "kann/kann.h"
 #include "kann/kann_data.h"
 
-#ifndef ECE695R        /* build for the host with -DECE695R=0 */
+#ifndef ECE695R
 #define ECE695R 1
 #endif
 
@@ -20,32 +20,11 @@
 #define USE_HDMI_DISPLAY 1
 #endif
 
-/* ECE695R project: per-stage timestamps (program stages, loop parts,
-   and each layer inside kann_apply1). Set to 0 for the plain
-   "kann_apply1 only" number used in the baseline table. */
 #define ST_PROFILE_LAYERS 1
 #include "stage_timing.h"
 
-/* ===================================================================
- * ECE695R project: MLP dense accelerator (mlp_accel_axi_0)
- *
- * V2 measurement build: the V2 design (both layers over AXI4-Lite, CPU
- * converts the pixels) plus one-time checks before the timed loop:
- *   [EXACT]   hardware logits vs an integer software model, all images
- *   [BREAK]   where the time per image goes, all images
- *   [SUMMARY] speedup, MACs per cycle, core utilisation (after the loop)
- * The timed loop itself is unchanged from V1/V2.
- *
- * ACCEL_MODE 0 : software only (the baseline)
- *            1 : mode R - hidden layer 784x64 runs in hardware;
- *                KANN still does bias, ReLU, output layer, sigmoid
- *            2 : mode F - both dense layers run in hardware;
- *                the CPU only takes the argmax of 10 logits
- * =================================================================== */
 #define ACCEL_MODE 2
 
-/* ACC_DIAG 1: one-time checks before the timed loop ([EXACT], [BREAK]).
-   They take about 2 s, so keep 0 for whole-program timing runs. */
 #define ACC_DIAG 0
 
 #if ECE695R && ACCEL_MODE
@@ -54,14 +33,13 @@
 #include "xil_io.h"
 #include "xparameters.h"
 #ifndef XPAR_MLP_ACCEL_AXI_0_BASEADDR
-#define XPAR_MLP_ACCEL_AXI_0_BASEADDR 0x4000   /* address Vivado assigned to mlp_accel_axi_0 */
+#define XPAR_MLP_ACCEL_AXI_0_BASEADDR 0x4000
 #endif
 
 #define ACC_BASE       XPAR_MLP_ACCEL_AXI_0_BASEADDR
 #define ACC_WR(off, v) Xil_Out32(ACC_BASE + (off), (u32)(v))
 #define ACC_RD(off)    Xil_In32(ACC_BASE + (off))
 
-/* registers (accel/rtl/mlp_accel_axi.v) */
 #define ACC_CTRL    0x00
 #define ACC_STATUS  0x04
 #define ACC_CFG     0x08
@@ -89,32 +67,28 @@
 #define CFG_SRC_H 0x4
 #define CFG_DST_H 0x8
 
-/* fixed-point format for mnist-mlp.kan (from accel/model/gen_golden.c) */
-#define F_X    14   /* input pixels      : int16, 2^-14 */
-#define FW1    15   /* layer-1 weights   : int16, 2^-15 */
-#define FH     9    /* hidden activations: int16, 2^-9  */
-#define FW2    13   /* layer-2 weights   : int16, 2^-13 */
-#define F_OUT  16   /* results returned  : int32, 2^-16 */
-#define SH_RAW 13   /* mode R shift: F_X + FW1 - F_OUT */
-#define SH_H   20   /* mode F layer-1 shift: F_X + FW1 - FH */
-#define SH_Z   6    /* mode F layer-2 shift: FH + FW2 - F_OUT */
+#define F_X    14
+#define FW1    15
+#define FH     9
+#define FW2    13
+#define F_OUT  16
+#define SH_RAW 13
+#define SH_H   20
+#define SH_Z   6
 #define N_IN   784
 #define N_H    64
 #define N_OUT  10
-#define B2_BASE 64  /* layer-2 biases start here */
+#define B2_BASE 64
 
-static int      acc_p;           /* MAC lanes, read from the hardware */
-static u32      acc_w2_base;     /* first word of layer 2 in each weight bank */
-static float   *acc_w1;          /* the model's W1, to recognise the hidden-layer cmul */
-static kad_op_f acc_cmul_sw;     /* KANN's own cmul, for every other product */
+static int      acc_p;
+static u32      acc_w2_base;
+static float   *acc_w1;
+static kad_op_f acc_cmul_sw;
 static int      acc_cmul_op = -1;
-static int16_t  acc_w1q[N_H * N_IN], acc_w2q[N_OUT * N_H];   /* the same integers the hardware holds */
+static int16_t  acc_w1q[N_H * N_IN], acc_w2q[N_OUT * N_H];
 static int32_t  acc_b1q[N_H], acc_b2q[N_OUT];
-static u32      acc_core1, acc_core2;                      /* core cycles of layer 1 and 2 (from CYCLES) */
+static u32      acc_core1, acc_core2;
 
-/* float -> fixed point: v * 2^f rounded half up, saturated to `bits`.
-   Only exact single-precision operations, so it gives the same integers
-   as the PC tool that made the simulation vectors. */
 static int32_t acc_q(float v, float scale, int bits)
 {
 	float t = v * scale;
@@ -126,25 +100,22 @@ static int32_t acc_q(float v, float scale, int bits)
 	return (int32_t)r;
 }
 
-/* fast float -> int16 for the input pixels: value * 2^14, round half up,
-   saturate. Exact integer version of acc_q(v, 16384, 16), no float ops. */
 static inline u32 acc_q_x(float v)
 {
 	union { float f; u32 u; } b;
 	u32 e, m, s, r;
 	b.f = v;
-	if (b.u & 0x80000000u) return (uint16_t)acc_q(v, (float)(1 << F_X), 16);  /* negative: slow path */
+	if (b.u & 0x80000000u) return (uint16_t)acc_q(v, (float)(1 << F_X), 16);
 	e = (b.u >> 23) & 0xffu;
-	if (e == 0) return 0;                       /* zero or tiny */
-	if (e >= 128) return 0x7fff;                /* >= 2.0 : saturate */
-	m = (b.u & 0x7fffffu) | 0x800000u;          /* 24-bit mantissa */
-	s = 136u - e;                               /* 150 - F_X - e, here >= 9 */
+	if (e == 0) return 0;
+	if (e >= 128) return 0x7fff;
+	m = (b.u & 0x7fffffu) | 0x800000u;
+	s = 136u - e;
 	if (s > 25) return 0;
 	r = (m + (1u << (s - 1))) >> s;
 	return r > 0x7fffu ? 0x7fffu : r;
 }
 
-/* start one run and wait for STATUS.done */
 static void acc_run(void)
 {
 	ACC_WR(ACC_CTRL, 1);
@@ -152,7 +123,6 @@ static void acc_run(void)
 		;
 }
 
-/* 784 pixels -> int16, two per write */
 static void acc_load_input(const float *x)
 {
 	int i;
@@ -161,7 +131,6 @@ static void acc_load_input(const float *x)
 		ACC_WR(ACC_X_DATA2, acc_q_x(x[i]) | (acc_q_x(x[i + 1]) << 16));
 }
 
-/* neuron j -> bank j % P, word w_base + (j / P) * n_in + i */
 static void acc_load_layer(const float *w, const float *b, int n_in, int n_out,
                            u32 w_base, u32 b_base, int fw, int fb, int16_t *wq, int32_t *bq)
 {
@@ -182,7 +151,6 @@ static void acc_load_layer(const float *w, const float *b, int n_in, int n_out,
 	}
 }
 
-/* bus check, then quantize and load all weights and biases (once) */
 static int acc_init(kann_t *ann)
 {
 	float *w1 = 0, *b1 = 0, *w2 = 0, *b2 = 0;
@@ -199,7 +167,6 @@ static int acc_init(kann_t *ann)
 	depth = 1u << ((params >> 8) & 0xffu);
 	printf("[ACCEL] %d MAC lanes, %u words per weight bank\n", acc_p, (unsigned)depth);
 
-	/* trainable tensors in graph order: W1 [64,784], b1 [64], W2 [10,64], b2 [10] */
 	for (i = k = 0; i < ann->n; ++i) {
 		kad_node_t *p = ann->v[i];
 		if (!kad_is_var(p)) continue;
@@ -217,7 +184,6 @@ static int acc_init(kann_t *ann)
 	return 0;
 }
 
-/* mode R: X * W1^T (no bias, no ReLU), returned as floats */
 static void acc_hidden_raw(const float *x, float *out)
 {
 	const float s = 1.0f / (float)(1 << F_OUT);
@@ -234,21 +200,20 @@ static void acc_hidden_raw(const float *x, float *out)
 	for (j = 0; j < N_H; ++j) out[j] = (float)(int32_t)ACC_RD(ACC_R_DATA) * s;
 }
 
-/* mode F: both layers in hardware; returns the 10 logits */
 static const float *acc_logits(const float *x)
 {
 	static float z[N_OUT];
 	const float s = 1.0f / (float)(1 << F_OUT);
 	int j;
 	acc_load_input(x);
-	ACC_WR(ACC_CFG, CFG_RELU | CFG_BIAS | CFG_DST_H);     /* layer 1 -> on-chip hidden buffer */
+	ACC_WR(ACC_CFG, CFG_RELU | CFG_BIAS | CFG_DST_H);
 	ACC_WR(ACC_N_IN, N_IN);
 	ACC_WR(ACC_N_OUT, N_H);
 	ACC_WR(ACC_W_BASE, 0);
 	ACC_WR(ACC_B_BASE, 0);
 	ACC_WR(ACC_SHIFT, SH_H);
 	acc_run();
-	ACC_WR(ACC_CFG, CFG_BIAS | CFG_SRC_H);                /* layer 2 from the hidden buffer */
+	ACC_WR(ACC_CFG, CFG_BIAS | CFG_SRC_H);
 	ACC_WR(ACC_N_IN, N_H);
 	ACC_WR(ACC_N_OUT, N_OUT);
 	ACC_WR(ACC_W_BASE, acc_w2_base);
@@ -260,7 +225,6 @@ static const float *acc_logits(const float *x)
 	return z;
 }
 
-/* mode F with integer results (for the checks, not the timed loop) */
 static void acc_logits_raw(const float *x, int32_t *z)
 {
 	int j;
@@ -269,7 +233,6 @@ static void acc_logits_raw(const float *x, int32_t *z)
 	for (j = 0; j < N_OUT; ++j) z[j] = (int32_t)ACC_RD(ACC_R_DATA);
 }
 
-/* the accelerator's arithmetic in software (accel/model/mlp_qmodel.h) */
 static int64_t q_wrap48(int64_t v) { return (int64_t)((uint64_t)v << 16) >> 16; }
 static int32_t q_finish(int64_t acc, int relu, int shift, int bits)
 {
@@ -295,7 +258,6 @@ static void q_model(const float *x, int32_t *z)
 	}
 }
 
-/* [EXACT]: hardware logits against the software model, bit for bit */
 static int acc_exact_check(float **xs, int n)
 {
 	int k, j, bad = 0, badimg = 0, diffpred = 0;
@@ -317,7 +279,6 @@ static int acc_exact_check(float **xs, int n)
 	return bad;
 }
 
-/* replacement for KANN's cmul: the 784x64 product with W1 goes to hardware */
 static int acc_cmul_hook(kad_node_t *p, int action)
 {
 	if (action == KAD_FORWARD && p->n_child == 2 && p->child[1]->x == acc_w1
@@ -347,7 +308,6 @@ static void acc_uninstall_hook(void)
 	acc_cmul_op = -1;
 }
 
-/* [BREAK]: where the time per image goes, on n images (not in the timed loop) */
 static void acc_breakdown(float **xs, int n)
 {
 	unsigned long long t0, t, wr, rd, cv = 0, ld = 0, ldc = 0, c1 = 0, r1 = 0, c2 = 0, r2 = 0, rb = 0, tot = 0;
@@ -363,7 +323,7 @@ static void acc_breakdown(float **xs, int n)
 	for (k = 0; k < n; ++k) {
 		const float *x = xs[k];
 		unsigned long long tk = ece695r_timer_read();
-		Xil_DCacheFlushRange((UINTPTR)x, N_IN * sizeof(float));   /* image not in the D-cache, as in the timed loop */
+		Xil_DCacheFlushRange((UINTPTR)x, N_IN * sizeof(float));
 		t0 = ece695r_timer_read();
 		acc_load_input(x);
 		ldc += ece695r_timer_read() - t0;
@@ -423,7 +383,6 @@ static void acc_breakdown(float **xs, int n)
 	printf("[BREAK] (checksum %u)\n", (unsigned)sink);
 }
 
-/* image 0: hardware against plain float, before the timed loop */
 static void acc_self_check(const float *x)
 {
 	float hw[N_H], sw, d, dmax = 0;
@@ -445,26 +404,11 @@ static void acc_self_check(const float *x)
 #else
 #define APPLY(ann, x) kann_apply1((ann), (x))
 #endif
-/* ===================== end of accelerator block ===================== */
 
-/* ===================================================================
- * ECE695R project: faster test-image loader (program optimisation)
- *
- * kann_data_read_fp() reads the .knd text line by line through a stdio
- * stream and converts every one of the 78,400 numbers with strtod(),
- * which on the MicroBlaze is software double-precision arithmetic.
- * The file only holds 256 different numbers (k/255), 82% of them "0".
- *
- * fast_data_read() parses the embedded bytes in place: "0" is handled
- * directly, any other number is converted with the same strtod() once
- * and then looked up in a small table. The result is the same
- * kann_data_t, bit for bit, so kann_data_free() and the rest of the
- * program do not change.
- * =================================================================== */
 #define FAST_PARSE 1
 
 #if FAST_PARSE
-#define FP_SLOTS 1024                        /* hash table for distinct numbers */
+#define FP_SLOTS 1024
 static struct { char s[16]; unsigned char len; float v; } fp_tab[FP_SLOTS];
 
 static float fp_value(const char *t, int len)
@@ -474,7 +418,7 @@ static float fp_value(const char *t, int len)
 	if (len == 1 && t[0] == '0') return 0.0f;
 	for (i = 0; i < len; ++i) h = (h ^ (unsigned char)t[i]) * 16777619u;
 	for (h &= FP_SLOTS - 1; ; h = (h + 1) & (FP_SLOTS - 1)) {
-		if (fp_tab[h].len == 0) {                    /* first time: convert exactly as KANN does */
+		if (fp_tab[h].len == 0) {
 			char tmp[64];
 			if (len > 15 || len > (int)sizeof tmp - 1) {
 				memcpy(tmp, t, (size_t)(len < 63 ? len : 63)); tmp[len < 63 ? len : 63] = 0;
@@ -499,7 +443,6 @@ static char *fp_strndup(const char *s, int n)
 	return p;
 }
 
-/* same result as kann_data_read_fp() on the same bytes */
 static kann_data_t *fast_data_read(const char *buf, size_t size)
 {
 	kann_data_t *d = (kann_data_t *)calloc(1, sizeof(kann_data_t));
@@ -511,7 +454,7 @@ static kann_data_t *fast_data_read(const char *buf, size_t size)
 		const char *q, *st;
 		int k;
 		if (!eol) eol = end;
-		if (p[0] == '#') {                                   /* column names */
+		if (p[0] == '#') {
 			for (q = p, k = 0; q < eol; ++q) if (*q == '\t') ++k;
 			if (k > 0) {
 				d->n_col = k;
@@ -522,7 +465,7 @@ static kann_data_t *fast_data_read(const char *buf, size_t size)
 						++k, st = q + 1;
 					}
 			}
-		} else if (eol == p) {                               /* blank line: group boundary */
+		} else if (eol == p) {
 			if (d->n_grp == m_grp) {
 				m_grp = m_grp ? m_grp << 1 : 8;
 				d->grp = (int *)realloc(d->grp, m_grp * sizeof(int));
@@ -562,7 +505,6 @@ static kann_data_t *fast_data_read(const char *buf, size_t size)
 	return d;
 }
 #endif
-/* ===================== end of test-image loader ===================== */
 
 static kann_t *model_gen(int n_in, int n_out, int loss_type, int n_h_layers, int n_h_neurons, float h_dropout)
 {
@@ -584,14 +526,11 @@ int main(int argc, char *argv[])
 	float lr = 0.001f, frac_val = 0.1f, h_dropout = 0.0f;
 
 #if ECE695R
-	/* The MicroBlaze comes out of reset with its caches off, and everything
-	   here runs from DDR. Without this the filter runs several times slower. */
 	Xil_ICacheEnable();
 	Xil_DCacheEnable();
 
 	unsigned long long t_begin, t_end;
 
-	/* Timer first, so every stage after this point gets a timestamp. */
 	if (ece695r_timer_start() != XST_SUCCESS) {
 		printf("[ERROR] Cannot start the AXI timer\n");
 		return 1;
@@ -635,7 +574,7 @@ int main(int argc, char *argv[])
 		fprintf(fp, "    -t INT      number of threads [%d]\n", n_threads);
 		return 1;
 	}
-	
+
 	if (argc - optind == 1 && in_fn == 0) {
 		fprintf(stderr, "ERROR: please specify a trained model with option '-i'.\n");
 		return 1;
@@ -645,9 +584,6 @@ int main(int argc, char *argv[])
 	kad_trap_fe();
 	kann_srand(seed);
 #if ECE695R
-	/* There is no filesystem on the board. lscript.ld links the model
-	   file into the executable, and fmemopen hands those bytes to KANN's
-	   own loader as if they had been read from disk. */
 	printf("[INFO] Loading the embedded model...\n");
 	FILE *mp = fmemopen((void *)kan_file, kan_file_size, "rb");
 	ann = kann_load_fp(mp);
@@ -687,21 +623,17 @@ int main(int argc, char *argv[])
 			int image_index = (image_col * images_per_row) + image_row;
 			if (image_index >= in->n_row) break;
 			video_draw_digit(image_row, image_col, in->x[image_index]);
-			/* The true label, where the character buffer used to put it. */
 			video_draw_label(image_row, image_col, 0, 'L',
 					in->rname[image_index][strlen(in->rname[image_index])-1] - '0',
 					255, 255, 255);
 		}
 	}
-	/* Start scanning out now, so predictions appear as they are made. The
-	   reader re-reads this buffer from DDR continuously once started, which
-	   measures at about 0.2% on inference -- worth it for a live display. */
 	st_mark("digits + true labels drawn");
 	video_show();
 	st_mark("video_show (HDMI scanout on)");
 #endif
 
-	if (0) { // train
+	if (0) {
 		kann_data_t *out;
 		out = kann_data_read(argv[optind+1]);
 		assert(in->n_row == out->n_row);
@@ -711,16 +643,15 @@ int main(int argc, char *argv[])
 		kann_train_fnn1(ann, lr, mini_size, max_epoch, max_drop_streak, frac_val, in->n_row, in->x, out->x);
 		if (out_fn) kann_save(out_fn, ann);
 		kann_data_free(out);
-	} else { // apply
+	} else {
 		int num_correct_classifications = 0;
 		int n_out;
-		/* stage-timing scratch: timestamps inside the loop */
 		unsigned long long t_a = 0, t_b = 0, t_c = 0, t_d = 0;
 		(void)t_d;
 		kann_switch(ann, 0);
 		n_out = kann_dim_out(ann);
 #if ECE695R && ACCEL_MODE
-		{	/* ECE695R project: bring up the accelerator before the timed loop */
+		{
 			unsigned long long t_acc0 = ece695r_timer_read();
 			int acc_rc = acc_init(ann);
 			if (acc_rc != 0) {
@@ -736,7 +667,7 @@ int main(int argc, char *argv[])
 #endif
 			printf("[INFO] ACCEL_MODE %d\n", ACCEL_MODE);
 #if ACCEL_MODE == 1
-			acc_install_hook(ann);   /* before st_layers_install, so the layer timer sees it */
+			acc_install_hook(ann);
 #endif
 		}
 #endif
@@ -749,7 +680,7 @@ int main(int argc, char *argv[])
 		printf("[INFO] Starting classification of %d test images...\n", number_of_images_to_process);
 
 		st_mark("inference setup (kann_switch, printf)");
-		st_layers_install(ann);   /* time each graph node from here on */
+		st_layers_install(ann);
 #if ECE695R
 		t_begin = ece695r_timer_read();
 #endif
@@ -761,12 +692,12 @@ int main(int argc, char *argv[])
 				int image_index = (image_col * images_per_row) + image_row;
 				if (number_of_images_to_process <= image_index) break;
 				t_a = ST_NOW();
-				y = APPLY(ann, in->x[image_index]); // in->x[i]: each image as an array of float
+				y = APPLY(ann, in->x[image_index]);
 				t_b = ST_NOW();
 				st_loop[ST_LOOP_APPLY] += t_b - t_a;
 				st_apply_sample(image_index, t_b - t_a);
-				int golden = in->rname[image_index][strlen(in->rname[image_index])-1] - '0'; // golden label parsed from in->rname[i]
-				int inferred = 0; // class which has the max score
+				int golden = in->rname[image_index][strlen(in->rname[image_index])-1] - '0';
+				int inferred = 0;
 				float max = y[0];
 				for (j = 1; j < n_out; j++) {
 					if (y[j] > max) {
@@ -790,12 +721,12 @@ int main(int argc, char *argv[])
 		for (i = 0; i < number_of_images_to_process; i++) {
 			const float *y;
 			t_a = ST_NOW();
-			y = APPLY(ann, in->x[i]); // in->x[i]: each image as an array of float
+			y = APPLY(ann, in->x[i]);
 			t_b = ST_NOW();
 			st_loop[ST_LOOP_APPLY] += t_b - t_a;
 			st_apply_sample(i, t_b - t_a);
-			int golden = in->rname[i][strlen(in->rname[i])-1] - '0'; // golden label parsed from in->rname[i]
-			int inferred = 0; // class which has the max score
+			int golden = in->rname[i][strlen(in->rname[i])-1] - '0';
+			int inferred = 0;
 			float max = y[0];
 			for (j = 1; j < n_out; j++) {
 				if (y[j] > max) {
@@ -815,7 +746,7 @@ int main(int argc, char *argv[])
 		t_end = ece695r_timer_read();
 #endif
 		st_mark("classification loop");
-		st_layers_uninstall();   /* back to the original KANN operators */
+		st_layers_uninstall();
 #if ECE695R && ACCEL_MODE == 1
 		acc_uninstall_hook();
 #endif
@@ -824,14 +755,13 @@ int main(int argc, char *argv[])
 		st_mark("accuracy printed");
 
 #if ECE695R
-		/* Same two lines as the baseline table, so old and new runs compare. */
 		ece695r_timer_report("inference (whole loop)", t_end - t_begin);
 		ece695r_timer_report("kann_apply1 only", st_loop[ST_LOOP_APPLY]);
 		printf("[INFO] images timed: %d\n", number_of_images_to_process);
 #if ACCEL_MODE
-		{	/* [SUMMARY]: the numbers for the report, from this run */
-			const double sw_cyc = 1533429.0;          /* -O2 software kann_apply1 per image (logs/mlp_O2.log) */
-			const double macs = 50816.0;              /* MACs per image */
+		{
+			const double sw_cyc = 1533429.0;
+			const double macs = 50816.0;
 			double cyc = (double)st_loop[ST_LOOP_APPLY] / number_of_images_to_process;
 			double core = (double)acc_core1 + (double)acc_core2;
 			printf("[SUMMARY] accuracy                    %d/%d\n", num_correct_classifications, number_of_images_to_process);
@@ -847,7 +777,6 @@ int main(int argc, char *argv[])
 				printf("[SUMMARY] core share of the call      %.1f%%  (the rest is CPU work and bus traffic)\n", 100.0 * core / cyc);
 		}
 #endif
-		/* New: where the loop time goes, and where kann_apply1's time goes. */
 		st_report_loop(t_end - t_begin, number_of_images_to_process);
 		st_report_layers(st_loop[ST_LOOP_APPLY], number_of_images_to_process);
 		st_report_stages(st_loop[ST_LOOP_APPLY], st_loop[ST_LOOP_ARGMAX], number_of_images_to_process);
@@ -858,13 +787,8 @@ int main(int argc, char *argv[])
 	kann_delete(ann);
 	kann_data_free(in);
 	st_mark("cleanup (kann_delete, data_free)");
-	st_report_marks();   /* the per-stage timestamp table */
+	st_report_marks();
 #if ECE695R
-	/* The display keeps scanning DDR after main() returns, so the last
-	   predictions stay on screen. Disabling the write-back D-cache flushes
-	   it first (microblaze_disable_dcache calls microblaze_flush_dcache),
-	   which both pushes out anything still dirty and stops stale lines
-	   landing on the next program the debugger downloads. */
 	Xil_DCacheDisable();
 	Xil_ICacheDisable();
 #endif

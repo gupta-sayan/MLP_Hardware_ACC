@@ -59,6 +59,16 @@ Every stage is cumulative and measured against the same -O2 baseline (100 images
 
 Note 1: in `acc_load_layer()`, replace `acc_q16i(row[i], fw)` with `acc_q(row[i], ldexpf(1.0f, fw), 16)`.
 
+Build switches at the top of the stage programs:
+
+| Switch | Values |
+| --- | --- |
+| `ACCEL_MODE` | 0 software only; 1 hidden layer in hardware, rest in KANN; 2 both layers in hardware, CPU takes the argmax (used for Stages 1-6) |
+| `FAST_PARSE` | 0 KANN's parser; 1 cached-token loader (Stage 2); 2 one-pass loader (Stage 6) |
+| `UART_16550` | 1 console on the AXI UART 16550 at `UART_BAUD` (100 MHz / (16 x 4) = 1,562,500 baud); 0 UART Lite at 115,200 |
+| `UART_TX_IRQ` | 1 interrupt-driven console output through the AXI interrupt controller (Stages 5-6); 0 polled printf. Needs `UART_16550 1` |
+| `ACC_DIAG` | 1 adds one-time checks before the timed loop (`[EXACT]` model comparison, `[BREAK]` cost split, about 2 s); 0 for timing runs |
+
 `logs/stages/P1_sw.log` is the Stage 2 parser in a software-only build (2,483.2 ms), which shows that
 its gain does not depend on the accelerator.
 
