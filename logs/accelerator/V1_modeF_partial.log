@@ -1,0 +1,54 @@
+# PARTIAL LOG: terminal output pasted during the run; the full serial log was not saved to a file.
+# Run: V1_modeF on the V0-V2 hardware (P = 8, AXI4-Lite), -O2, 100 images.
+
+[RESULT] 100 out of 100 images (100.00%) classified correctly
+[PERF] inference (whole loop): 41397147 cycles, 413 ms (at 100000000 Hz)
+[PERF] kann_apply1 only: 4769846 cycles, 47 ms (at 100000000 Hz)
+[INFO] images timed: 100
+
+[LOOP] Classification loop, 100 images (whole loop = 41397147 cycles)
+[LOOP] part                                 total      total ms     per image   share
+[LOOP] kann_apply1 (network)              4769846     47.698 ms         47698  11.5%
+[LOOP] argmax + label check                 71834      0.718 ms           718   0.1%
+[LOOP] printf to UART                    34899778    348.997 ms        348997  84.3%
+[LOOP] HDMI label draw                    1615989     16.159 ms         16159   3.9%
+[LOOP] loop control + timer reads           39700      0.397 ms           397   0.0%
+[LOOP] kann_apply1 per image: min 40415 (image 0), max 50222 (image 25), mean 47698 cycles
+
+[LAYER] Inside kann_apply1: forward pass of each graph node, summed over 100 images
+[LAYER] node op       output shape      calls           total     per image   share    MACs/img   cyc/MAC
+[LAYER] sum of nodes                                        0             0   0.0%           0
+[LAYER] KANN bookkeeping + wrapper                    4769846         47698 100.0%
+[LAYER] (each node time includes about 246 cycles of timer-read cost; set ST_PROFILE_LAYERS 0 for an uninstrumented kann_apply1 number)
+
+[NET] Inference-flow stages (as in the flow diagram), per image
+[NET]  #  stage                                           cycles/img   share    MACs/img   cyc/MAC
+[NET]  1  Input image (bind + KANN overhead)                   47698  98.5%           -         -
+[NET]  2  Argmax -> predicted digit (+ label check)              718   1.4%           -         -
+[NET]     TOTAL (kann_apply1 + argmax)                         48416 100.0%           -         -
+
+[COMMON] Common stages, same rows for MLP and CNN, per image
+[COMMON]     stage                                           cycles/img   share    MACs/img   cyc/MAC
+[COMMON]     Input image (bind + KANN overhead)                   47698  98.5%           -         -
+[COMMON]     Conv feature extraction (CNN only)                       0   0.0%           -         -
+[COMMON]     Hidden dense + ReLU                                      0   0.0%           -         -
+[COMMON]     Dropout bypass                                           0   0.0%           -         -
+[COMMON]     Output dense                                             0   0.0%           -         -
+[COMMON]     Sigmoid                                                  0   0.0%           -         -
+[COMMON]     Argmax -> predicted digit (+ label check)              718   1.4%           -         -
+[COMMON]     TOTAL                                                48416 100.0%           -         -
+
+[STAGE] Program stages (timestamps are cycles since the timer started)
+[STAGE] stage ends                                         timestamp    stage length      stage ms   share
+[STAGE] timer started                                            406               0      0.000 ms   0.0%
+[STAGE] video_clear (framebuffer)                             853199          852793      8.527 ms   0.5%
+[STAGE] model loaded (kann_load_fp)                          4343597         3490398     34.903 ms   2.2%
+[STAGE] test images parsed (.knd)                           64791142        60447545    604.475 ms  38.8%
+[STAGE] digits + true labels drawn                          74765268         9974126     99.741 ms   6.4%
+[STAGE] video_show (HDMI scanout on)                        75288957          523689      5.236 ms   0.3%
+[STAGE] inference setup (kann_switch, printf)               89054502        13765545    137.655 ms   8.8%
+[STAGE] classification loop                                130456175        41401673    414.016 ms  26.6%
+[STAGE] accuracy printed                                   130984399          528224      5.282 ms   0.3%
+[STAGE] timing reports printed                             155228000        24243601    242.436 ms  15.5%
+[STAGE] cleanup (kann_delete, data_free)                   155430691          202691      2.026 ms   0.1%
+[STAGE] TOTAL (first to last mark)                                         155430285   1554.302 ms

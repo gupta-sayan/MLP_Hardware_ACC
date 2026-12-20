@@ -1,21 +1,10 @@
-# Vivado generated
-hardware/**/*.cache/
-hardware/**/*.runs/
-hardware/**/*.sim/
-hardware/**/*.hw/
-hardware/**/*.ip_user_files/
-hardware/**/*.gen/
-hardware/**/.Xil/
+# build output
+build/
+*.o
+*.elf
+# Vivado / Vitis generated
 *.jou
 *.str
 vivado*.log
-# Vitis generated
-software/**/build/
-software/**/_ide/
-software/**/CMakeFiles/
-software/**/CMakeCache.txt
-software/**/.metadata/
-*.elf
-*.o
-**/.cache/
-logs/quant_study
+.Xil/
+_ide/
