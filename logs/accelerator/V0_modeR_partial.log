@@ -1,0 +1,65 @@
+# PARTIAL LOG: terminal output pasted during the run; the full serial log was not saved to a file.
+# Run: V0_modeR on the V0-V2 hardware (P = 8, AXI4-Lite), -O2, 100 images.
+
+[RESULT] 100 out of 100 images (100.00%) classified correctly
+[PERF] inference (whole loop): 47289709 cycles, 472 ms (at 100000000 Hz)
+[PERF] kann_apply1 only: 17221935 cycles, 172 ms (at 100000000 Hz)
+[INFO] images timed: 100
+
+[LOOP] Classification loop, 100 images (whole loop = 47289709 cycles)
+[LOOP] part                                 total      total ms     per image   share
+[LOOP] kann_apply1 (network)             17221935    172.219 ms        172219  36.4%
+[LOOP] argmax + label check                 79126      0.791 ms           791   0.1%
+[LOOP] printf to UART                    28286789    282.867 ms        282867  59.8%
+[LOOP] HDMI label draw                    1661781     16.617 ms         16617   3.5%
+[LOOP] loop control + timer reads           40078      0.400 ms           400   0.0%
+[LOOP] kann_apply1 per image: min 163642 (image 29), max 182844 (image 0), mean 172219 cycles
+
+[LAYER] Inside kann_apply1: forward pass of each graph node, summed over 100 images
+[LAYER] node op       output shape      calls           total     per image   share    MACs/img   cyc/MAC
+[LAYER] 2    cmul     1x64                100        13761411        137614  79.9%       50176     2.7
+[LAYER] 4    add      1x64                100          235258          2352   1.3%           -         -
+[LAYER] 5    relu     1x64                100          140032          1400   0.8%           -         -
+[LAYER] 8    select   1x64                100           68437           684   0.3%           -         -
+[LAYER] 10   cmul     1x10                100         1636097         16360   9.5%         640    25.5
+[LAYER] 12   add      1x10                100           89885           898   0.5%           -         -
+[LAYER] 13   sigm     1x10                100          546120          5461   3.1%           -         -
+[LAYER] sum of nodes                                 16477240        164772  95.6%       50816
+[LAYER] KANN bookkeeping + wrapper                     744695          7446   4.3%
+[LAYER] (each node time includes about 246 cycles of timer-read cost; set ST_PROFILE_LAYERS 0 for an uninstrumented kann_apply1 number)
+
+[NET] Inference-flow stages (as in the flow diagram), per image
+[NET]  #  stage                                           cycles/img   share    MACs/img   cyc/MAC
+[NET]  1  Input image (bind + KANN overhead)                    7446   4.3%           -         -
+[NET]  2  Hidden dense (784->64) + ReLU                       141367  81.7%       50176     2.8
+[NET]  3  Dropout bypass                                         684   0.3%           -         -
+[NET]  4  Output dense (64->10)                                17259   9.9%         640    26.9
+[NET]  5  Sigmoid (10 scores)                                   5461   3.1%           -         -
+[NET]  6  Argmax -> predicted digit (+ label check)              791   0.4%           -         -
+[NET]     TOTAL (kann_apply1 + argmax)                        173010 100.0%           -         -
+
+[COMMON] Common stages, same rows for MLP and CNN, per image
+[COMMON]     stage                                           cycles/img   share    MACs/img   cyc/MAC
+[COMMON]     Input image (bind + KANN overhead)                    7446   4.3%           -         -
+[COMMON]     Conv feature extraction (CNN only)                       0   0.0%           -         -
+[COMMON]     Hidden dense + ReLU                                 141367  81.7%       50176     2.8
+[COMMON]     Dropout bypass                                         684   0.3%           -         -
+[COMMON]     Output dense                                         17259   9.9%         640    26.9
+[COMMON]     Sigmoid                                               5461   3.1%           -         -
+[COMMON]     Argmax -> predicted digit (+ label check)              791   0.4%           -         -
+[COMMON]     TOTAL                                               173010 100.0%           -         -
+
+[STAGE] Program stages (timestamps are cycles since the timer started)
+[STAGE] stage ends                                         timestamp    stage length      stage ms   share
+[STAGE] timer started                                            460               0      0.000 ms   0.0%
+[STAGE] video_clear (framebuffer)                             853244          852784      8.527 ms   0.4%
+[STAGE] model loaded (kann_load_fp)                          4957187         4103943     41.039 ms   2.3%
+[STAGE] test images parsed (.knd)                           65401226        60444039    604.440 ms  35.1%
+[STAGE] digits + true labels drawn                          75386415         9985189     99.851 ms   5.8%
+[STAGE] video_show (HDMI scanout on)                        75910154          523739      5.237 ms   0.3%
+[STAGE] inference setup (kann_switch, printf)               89757219        13847065    138.470 ms   8.0%
+[STAGE] classification loop                                137051139        47293920    472.939 ms  27.5%
+[STAGE] accuracy printed                                   137578734          527595      5.275 ms   0.3%
+[STAGE] timing reports printed                             171594681        34015947    340.159 ms  19.8%
+[STAGE] cleanup (kann_delete, data_free)                   171797144          202463      2.024 ms   0.1%
+[STAGE] TOTAL (first to last mark)                                         171796684   1717.966 ms

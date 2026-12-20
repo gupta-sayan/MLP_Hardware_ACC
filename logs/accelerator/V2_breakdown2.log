@@ -1,0 +1,166 @@
+[INFO] Loading the embedded model...
+[INFO] Loading the embedded test images...
+[ACCEL] base 0x00004000, ID 0x4d4c5031 (expect 0x4D4C5031), SCRATCH 0xa5a51234 (expect 0xA5A51234)
+[ACCEL] 8 MAC lanes, 8192 words per weight bank
+[PERF] accelerator weight load: 10202143 cycles, 102 ms (at 100000000 Hz)
+[ACCEL] self-check image 0: max |hw - sw| over 64 hidden sums = 0.000260 (expect < 0.01), core cycles 6560
+[BREAK] one AXI write 46 cycles, one AXI read 45 cycles (avg of 1000)
+[BREAK] per image, avg of 10 images:
+[BREAK]   784 pixel conversions only           23150
+[BREAK]   input load (convert + 392 writes)    30014
+[BREAK]   layer 1 start + wait for done         6846  (core counter 6560)
+[BREAK]   read 10 results                        669
+[BREAK] (checksum 14234849)
+[INFO] ACCEL_MODE 2
+[INFO] Starting classification of 100 test images...
+[INFO] Image[0] classified as 7 (should be 7)
+[INFO] Image[1] classified as 2 (should be 2)
+[INFO] Image[2] classified as 1 (should be 1)
+[INFO] Image[3] classified as 0 (should be 0)
+[INFO] Image[4] classified as 4 (should be 4)
+[INFO] Image[5] classified as 1 (should be 1)
+[INFO] Image[6] classified as 4 (should be 4)
+[INFO] Image[7] classified as 9 (should be 9)
+[INFO] Image[8] classified as 5 (should be 5)
+[INFO] Image[9] classified as 9 (should be 9)
+[INFO] Image[10] classified as 0 (should be 0)
+[INFO] Image[11] classified as 6 (should be 6)
+[INFO] Image[12] classified as 9 (should be 9)
+[INFO] Image[13] classified as 0 (should be 0)
+[INFO] Image[14] classified as 1 (should be 1)
+[INFO] Image[15] classified as 5 (should be 5)
+[INFO] Image[16] classified as 9 (should be 9)
+[INFO] Image[17] classified as 7 (should be 7)
+[INFO] Image[18] classified as 3 (should be 3)
+[INFO] Image[19] classified as 4 (should be 4)
+[INFO] Image[20] classified as 9 (should be 9)
+[INFO] Image[21] classified as 6 (should be 6)
+[INFO] Image[22] classified as 6 (should be 6)
+[INFO] Image[23] classified as 5 (should be 5)
+[INFO] Image[24] classified as 4 (should be 4)
+[INFO] Image[25] classified as 0 (should be 0)
+[INFO] Image[26] classified as 7 (should be 7)
+[INFO] Image[27] classified as 4 (should be 4)
+[INFO] Image[28] classified as 0 (should be 0)
+[INFO] Image[29] classified as 1 (should be 1)
+[INFO] Image[30] classified as 3 (should be 3)
+[INFO] Image[31] classified as 1 (should be 1)
+[INFO] Image[32] classified as 3 (should be 3)
+[INFO] Image[33] classified as 4 (should be 4)
+[INFO] Image[34] classified as 7 (should be 7)
+[INFO] Image[35] classified as 2 (should be 2)
+[INFO] Image[36] classified as 7 (should be 7)
+[INFO] Image[37] classified as 1 (should be 1)
+[INFO] Image[38] classified as 2 (should be 2)
+[INFO] Image[39] classified as 1 (should be 1)
+[INFO] Image[40] classified as 1 (should be 1)
+[INFO] Image[41] classified as 7 (should be 7)
+[INFO] Image[42] classified as 4 (should be 4)
+[INFO] Image[43] classified as 2 (should be 2)
+[INFO] Image[44] classified as 3 (should be 3)
+[INFO] Image[45] classified as 5 (should be 5)
+[INFO] Image[46] classified as 1 (should be 1)
+[INFO] Image[47] classified as 2 (should be 2)
+[INFO] Image[48] classified as 4 (should be 4)
+[INFO] Image[49] classified as 4 (should be 4)
+[INFO] Image[50] classified as 6 (should be 6)
+[INFO] Image[51] classified as 3 (should be 3)
+[INFO] Image[52] classified as 5 (should be 5)
+[INFO] Image[53] classified as 5 (should be 5)
+[INFO] Image[54] classified as 6 (should be 6)
+[INFO] Image[55] classified as 0 (should be 0)
+[INFO] Image[56] classified as 4 (should be 4)
+[INFO] Image[57] classified as 1 (should be 1)
+[INFO] Image[58] classified as 9 (should be 9)
+[INFO] Image[59] classified as 5 (should be 5)
+[INFO] Image[60] classified as 7 (should be 7)
+[INFO] Image[61] classified as 8 (should be 8)
+[INFO] Image[62] classified as 9 (should be 9)
+[INFO] Image[63] classified as 3 (should be 3)
+[INFO] Image[64] classified as 7 (should be 7)
+[INFO] Image[65] classified as 4 (should be 4)
+[INFO] Image[66] classified as 6 (should be 6)
+[INFO] Image[67] classified as 4 (should be 4)
+[INFO] Image[68] classified as 3 (should be 3)
+[INFO] Image[69] classified as 0 (should be 0)
+[INFO] Image[70] classified as 7 (should be 7)
+[INFO] Image[71] classified as 0 (should be 0)
+[INFO] Image[72] classified as 2 (should be 2)
+[INFO] Image[73] classified as 9 (should be 9)
+[INFO] Image[74] classified as 1 (should be 1)
+[INFO] Image[75] classified as 7 (should be 7)
+[INFO] Image[76] classified as 3 (should be 3)
+[INFO] Image[77] classified as 2 (should be 2)
+[INFO] Image[78] classified as 9 (should be 9)
+[INFO] Image[79] classified as 7 (should be 7)
+[INFO] Image[80] classified as 7 (should be 7)
+[INFO] Image[81] classified as 6 (should be 6)
+[INFO] Image[82] classified as 2 (should be 2)
+[INFO] Image[83] classified as 7 (should be 7)
+[INFO] Image[84] classified as 8 (should be 8)
+[INFO] Image[85] classified as 4 (should be 4)
+[INFO] Image[86] classified as 7 (should be 7)
+[INFO] Image[87] classified as 3 (should be 3)
+[INFO] Image[88] classified as 6 (should be 6)
+[INFO] Image[89] classified as 1 (should be 1)
+[INFO] Image[90] classified as 3 (should be 3)
+[INFO] Image[91] classified as 6 (should be 6)
+[INFO] Image[92] classified as 9 (should be 9)
+[INFO] Image[93] classified as 3 (should be 3)
+[INFO] Image[94] classified as 1 (should be 1)
+[INFO] Image[95] classified as 4 (should be 4)
+[INFO] Image[96] classified as 1 (should be 1)
+[INFO] Image[97] classified as 7 (should be 7)
+[INFO] Image[98] classified as 6 (should be 6)
+[INFO] Image[99] classified as 9 (should be 9)
+[RESULT] 100 out of 100 images (100.00%) classified correctly
+[PERF] inference (whole loop): 41397262 cycles, 413 ms (at 100000000 Hz)
+[PERF] kann_apply1 only: 4731780 cycles, 47 ms (at 100000000 Hz)
+[INFO] images timed: 100
+
+[LOOP] Classification loop, 100 images (whole loop = 41397262 cycles)
+[LOOP] part                                 total      total ms     per image   share
+[LOOP] kann_apply1 (network)              4731780     47.317 ms         47317  11.4%
+[LOOP] argmax + label check                 74428      0.744 ms           744   0.1%
+[LOOP] printf to UART                    34931590    349.315 ms        349315  84.3%
+[LOOP] HDMI label draw                    1616516     16.165 ms         16165   3.9%
+[LOOP] loop control + timer reads           42948      0.429 ms           429   0.1%
+[LOOP] kann_apply1 per image: min 37948 (image 5), max 50158 (image 25), mean 47317 cycles
+
+[LAYER] Inside kann_apply1: forward pass of each graph node, summed over 100 images
+[LAYER] node op       output shape      calls           total     per image   share    MACs/img   cyc/MAC
+[LAYER] sum of nodes                                        0             0   0.0%           0
+[LAYER] KANN bookkeeping + wrapper                    4731780         47317 100.0%
+[LAYER] (each node time includes about 242 cycles of timer-read cost; set ST_PROFILE_LAYERS 0 for an uninstrumented kann_apply1 number)
+
+[NET] Inference-flow stages (as in the flow diagram), per image
+[NET]  #  stage                                           cycles/img   share    MACs/img   cyc/MAC
+[NET]  1  Input image (bind + KANN overhead)                   47317  98.4%           -         -
+[NET]  2  Argmax -> predicted digit (+ label check)              744   1.5%           -         -
+[NET]     TOTAL (kann_apply1 + argmax)                         48062 100.0%           -         -
+
+[COMMON] Common stages, same rows for MLP and CNN, per image
+[COMMON]     stage                                           cycles/img   share    MACs/img   cyc/MAC
+[COMMON]     Input image (bind + KANN overhead)                   47317  98.4%           -         -
+[COMMON]     Conv feature extraction (CNN only)                       0   0.0%           -         -
+[COMMON]     Hidden dense + ReLU                                      0   0.0%           -         -
+[COMMON]     Dropout bypass                                           0   0.0%           -         -
+[COMMON]     Output dense                                             0   0.0%           -         -
+[COMMON]     Sigmoid                                                  0   0.0%           -         -
+[COMMON]     Argmax -> predicted digit (+ label check)              744   1.5%           -         -
+[COMMON]     TOTAL                                                48062 100.0%           -         -
+
+[STAGE] Program stages (timestamps are cycles since the timer started)
+[STAGE] stage ends                                         timestamp    stage length      stage ms   share
+[STAGE] timer started                                            413               0      0.000 ms   0.0%
+[STAGE] video_clear (framebuffer)                             853217          852804      8.528 ms   0.5%
+[STAGE] model loaded (kann_load_fp)                          4957047         4103830     41.038 ms   2.5%
+[STAGE] test images parsed (.knd)                           65357289        60400242    604.002 ms  37.7%
+[STAGE] digits + true labels drawn                          75343050         9985761     99.857 ms   6.2%
+[STAGE] video_show (HDMI scanout on)                        75867017          523967      5.239 ms   0.3%
+[STAGE] inference setup (kann_switch, printf)               93459288        17592271    175.922 ms  11.0%
+[STAGE] classification loop                                134861137        41401849    414.018 ms  25.9%
+[STAGE] accuracy printed                                   135389369          528232      5.282 ms   0.3%
+[STAGE] timing reports printed                             159633072        24243703    242.437 ms  15.1%
+[STAGE] cleanup (kann_delete, data_free)                   159834889          201817      2.018 ms   0.1%
+[STAGE] TOTAL (first to last mark)                                         159834476   1598.344 ms
